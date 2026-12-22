@@ -4,7 +4,7 @@
        No pide contraseñas ni internet: mira la dirección de la página y la de la nube.
        ========================================================= */
     const PASO_HOME_HOST = 'ferq32-ship-it.github.io';
-    const PASO_HOME_PATH = '/link-para-movil-app';
+    const PASO_HOME_PATH = '/paso/caja';
     const PASO_FB_HOST = 'pasominimarket-default-rtdb.firebaseio.com';
     const PASO_LOCAL_TEST = ['localhost', '127.0.0.1'].includes(location.hostname);
     function pasoHomeOk() {
