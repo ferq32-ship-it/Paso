@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Medios de pago en la caja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Inter:wght@400;600;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 559px; height: 794px; box-sizing: border-box; background: #ffffff; font-family: Inter, Arial, sans-serif; color: #111111; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #0a0a0a; padding: 30px 44px 28px; display: flex; flex-direction: column; gap: 10px">
+    <div style="color: #E6B422; font-size: 15px; font-weight: 800; letter-spacing: 3px">PASO · CAJA RÁPIDA</div>
+    <h1 style="margin: 0; font-family: 'Archivo Black', 'Arial Black', sans-serif; font-weight: 400; color: #ffffff; font-size: 46px; line-height: 1.05">Pagá con QR</h1>
+    <div style="color: #e5e5e5; font-size: 18px; line-height: 1.4">Sacá el celu mientras te cobramos: el QR sale en la pantalla con el monto justo.</div>
+  </div>
+  <div style="height: 8px; background: #E6B422"></div>
+  <div style="flex: 1; padding: 32px 44px 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="font-size: 14px; font-weight: 800; letter-spacing: 2px; color: #555555">ACEPTAMOS</div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+      <div style="border: 2px solid #111111; border-radius: 12px; padding: 18px 16px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-family: 'Archivo Black', 'Arial Black', sans-serif; font-size: 24px">QR</div>
+        <div style="font-size: 15px; color: #333333">Mercado Pago y billeteras</div>
+      </div>
+      <div style="border: 2px solid #111111; border-radius: 12px; padding: 18px 16px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-family: 'Archivo Black', 'Arial Black', sans-serif; font-size: 24px">Débito</div>
+        <div style="font-size: 15px; color: #333333">En el posnet</div>
+      </div>
+      <div style="border: 2px solid #111111; border-radius: 12px; padding: 18px 16px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-family: 'Archivo Black', 'Arial Black', sans-serif; font-size: 24px">Crédito</div>
+        <div style="font-size: 15px; color: #333333">Cuotas en el posnet</div>
+      </div>
+      <div style="border: 2px solid #111111; border-radius: 12px; padding: 18px 16px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-family: 'Archivo Black', 'Arial Black', sans-serif; font-size: 24px">Efectivo</div>
+        <div style="font-size: 15px; color: #333333">Con vuelto a la vista</div>
+      </div>
+    </div>
+  </div>
+  <div style="margin: 0 44px; padding: 18px 0 30px; border-top: 2px solid #111111; display: flex; align-items: center; gap: 14px">
+    <div style="flex: none; width: 46px; height: 46px; border-radius: 50%; background: #E6B422; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Black', 'Arial Black', sans-serif; font-size: 18px">+</div>
+    <div style="font-size: 16px; line-height: 1.4">¿Sos del <b>Club Paso</b>? Decí tu DNI antes de pagar y sumás puntos.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":559,"height":794}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
