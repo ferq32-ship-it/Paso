@@ -249,6 +249,7 @@
       focusScanner();
     }
 
+    let qrModalAmount = null; // v34: monto que muestra la ventana del QR (el que paga el cliente)
     async function triggerQrPayment() {
       if (cart.length === 0) {
         showToast('Escaneá al menos un producto primero', true);
@@ -259,6 +260,7 @@
       const total = getCartTotal();
       qrActive = true;
       qrDisplayAmount = total;
+      qrModalAmount = total;
       document.getElementById('qrModalTotal').textContent = formatMoney(total);
       document.getElementById('qrModal').classList.add('open');
       showMpRetry('qr', false);
@@ -300,6 +302,15 @@
         confirmMixedSale(info);
       } else {
         const total = getCartTotal();
+        // v34: si el carrito cambió con la ventana abierta, no se guarda: se muestra el monto nuevo y se confirma otra vez.
+        if (qrModalAmount !== null && Math.abs(total - qrModalAmount) > 0.005) {
+          qrModalAmount = total; qrDisplayAmount = total; qrActive = true;
+          const tEl = document.getElementById('qrModalTotal'); if (tEl) tEl.textContent = formatMoney(total);
+          try { broadcastState('CART_UPDATE'); } catch (e) {}
+          showToast('El total cambió con el cobro abierto: ahora es ' + formatMoney(total) + '. Revisá lo que pagó el cliente y confirmá de nuevo.', true);
+          return;
+        }
+        qrModalAmount = null;
         if (auto) recordAuditEvent('QR_CONFIRMADO_A_MANO', 'Venta por QR confirmada sin aviso de Mercado Pago', total);
         if (auto) notifyOwner('⚠️ Venta por QR confirmada a mano por ' + formatMoney(total) + ' (' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + '). Revisá que haya entrado en Mercado Pago.');
         finalizeSale('Transferencia / QR', null, info);

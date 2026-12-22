@@ -207,9 +207,14 @@
         showToast((typeof blindCloseOn === 'function' && blindCloseOn() ? 'En la caja no alcanza' : 'En la caja hay ' + formatMoney(cashNow)) + ': no podés entregar ' + formatMoney(paid), true);
         return;
       }
-      if (paid > 0) {
+      // v34: si el pedido volvió a "enviado" por un cruce entre equipos (la ficha perdió el pago, pero el retiro
+      // ya está anotado), no se anota otra vez. Si el dueño lo devolvió a "en camino" a propósito, la ficha
+      // conserva lo pagado y el pago nuevo se anota como siempre.
+      const yaPagado = !(Number(o.paidCash || 0) > 0) && cashOutflows.some(c => c && String(c.orderId || '') === String(o.id));
+      if (paid > 0 && !yaPagado) {
         const nowP = new Date();
         cashOutflows.unshift({
+          orderId: String(o.id),
           id: generateUniqueNumericId(), isoDate: nowP.toISOString(), dateStr: nowP.toLocaleDateString('es-AR'),
           timeStr: nowP.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
           amount: paid, by: 'Caja (recepción)', reason: 'Pago a ' + o.supplier + ' (pedido)'

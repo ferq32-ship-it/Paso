@@ -115,10 +115,21 @@
       return mult;
     }
 
+    // v34: ¿hay una ventana de cobro abierta (efectivo, QR fijo o mixto)? El monto ya se le dijo al cliente.
+    function cobroModalAbierto() {
+      return ['cashModal', 'qrModal', 'mixedModal'].some(id => { const el = document.getElementById(id); return !!(el && el.classList.contains('open')); });
+    }
+
     function addToCart(code) {
       // Con un cobro QR en curso no se puede cambiar el carrito: el monto ya está en Mercado Pago.
       if ((typeof paymentInProgress === 'function' && paymentInProgress()) || (typeof activeMpOrder !== 'undefined' && (activeMpOrder || mpPending))) {
         showToast('Hay un cobro con QR o tarjeta en curso. Cancelalo antes de agregar productos.', true);
+        return;
+      }
+      // v34: con la ventana de cobro abierta tampoco (si no, se cobraba un monto y se guardaba otro, con productos del cliente siguiente).
+      if (cobroModalAbierto()) {
+        try { playBeep(false); } catch (e) {}
+        showToast('Hay un cobro abierto. Terminalo o cancelalo antes de agregar productos.', true);
         return;
       }
       const cleanCode = String(code).trim();

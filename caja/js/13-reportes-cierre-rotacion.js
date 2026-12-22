@@ -262,7 +262,9 @@
       }
     }
 
-    function openShiftCloseModal() {
+    // v34: las cuentas del cierre se hacen en un solo lugar, para poder repetirlas justo antes de guardar
+    // (con lo que llegó de otro equipo mientras se contaba la plata). openingFloat = fondo con el que arrancó el turno.
+    function shiftCloseNumbers(openingFloat) {
       const shiftSales = filterSalesByPeriod('shift');
       const shiftOuts = getShiftCashOutflows();
       const totalOutflows = shiftOuts.reduce((acc, o) => acc + Number(o.amount || 0), 0);
@@ -276,7 +278,6 @@
           sysQr += Number(s.qrAmount || 0);
         } else sysQr += Number(s.total || 0);
       });
-      const openingFloat = getShiftFloat();
       currentShiftGrossCash = grossCash;
       currentShiftOutTotal = totalOutflows;
       const expectedCashInDrawer = openingFloat + grossCash - totalOutflows;
@@ -300,6 +301,13 @@
         <div style="display:flex; justify-content:space-between; margin-bottom:5px; padding-top:5px; border-top:1px solid #27272a; color:#fbbf24;"><span>Efectivo esperado en cajón:</span><strong id="shiftExpectedCashValue">${formatMoney(expectedCashInDrawer)}</strong></div>
         <div style="display:flex; justify-content:space-between; color:#38bdf8;"><span>QR / Transferencia según sistema:</span><strong>${formatMoney(sysQr)}</strong></div>
       `;
+      return { shiftOuts, totalOutflows, modalOutsDetailHtml };
+    }
+
+    function openShiftCloseModal() {
+      shiftCloseOpenSeq++; // v34: cada apertura tiene su número (ver confirmShiftClose)
+      const openingFloat = getShiftFloat();
+      const { shiftOuts, totalOutflows, modalOutsDetailHtml } = shiftCloseNumbers(openingFloat);
       document.getElementById('shiftClosedByInput').value = '';
       document.getElementById('shiftFloatInput').value = openingFloat || '';
       document.getElementById('shiftNextFloatInput').value = '';
@@ -345,7 +353,25 @@
       }
     }
 
-    function confirmShiftClose() {
+    // v34: antes de guardar el cierre se baja lo último de la nube (tope ~3,5 s) y se repiten las cuentas.
+    // Así no quedan afuera las ventas o retiros de otro equipo que este todavía no había recibido.
+    let shiftCloseBusy = false;
+    var shiftCloseOpenSeq = 0;
+    async function shiftCloseBringLatest() {
+      if (!(typeof getFirebaseEndpoint === 'function' && getFirebaseEndpoint())) return true; // sin nube: un solo equipo
+      const t0 = Date.now();
+      let done = false;
+      try { Promise.resolve(pullFromCloud(false)).then(() => { done = true; }, () => { done = true; }); } catch (e) { done = true; }
+      while (Date.now() - t0 < 3500) {
+        if (Number(cloudPullOkAt || 0) >= t0) return true;
+        if (done && !pullWaiting && !pullInFlight) break; // terminó y no bajó: sin internet
+        await new Promise(r => setTimeout(r, 80));
+      }
+      return Number(cloudPullOkAt || 0) >= t0;
+    }
+
+    async function confirmShiftClose() {
+      if (shiftCloseBusy) return;
       const closedBy = (document.getElementById('shiftClosedByInput')?.value || '').trim();
       if (!closedBy) {
         showToast('Escribí el nombre de quién cierra el turno', true);
@@ -358,8 +384,30 @@
         showToast('Mirá el resultado y tocá Confirmar de nuevo para cerrar el turno.');
         return;
       }
-      const note = (document.getElementById('shiftNoteInput')?.value || '').trim();
+      shiftCloseBusy = true;
+      const openSeq = shiftCloseOpenSeq;
+      // Mientras baja lo último (hasta ~3,5 s) el botón avisa que está trabajando, para que no parezca trabado.
+      const okBtn = document.querySelector('#shiftCloseModal button[onclick="confirmShiftClose()"]');
+      const okBtnHtml = okBtn ? okBtn.innerHTML : '';
+      if (okBtn) { okBtn.disabled = true; okBtn.textContent = '⏳ Guardando…'; }
+      let cloudOk = true;
+      try { cloudOk = await shiftCloseBringLatest(); } catch (e) { cloudOk = false; }
+      finally { shiftCloseBusy = false; if (okBtn) { okBtn.disabled = false; okBtn.innerHTML = okBtnHtml; } }
+      // La cerraron (o la cerraron y la volvieron a abrir) mientras bajaba: no se guarda nada.
+      if (openSeq !== shiftCloseOpenSeq || !document.getElementById('shiftCloseModal')?.classList.contains('open')) return;
       const openingFloat = Math.max(0, Number(document.getElementById('shiftFloatInput')?.value || 0));
+      const shownExpected = currentShiftSystemCash;
+      shiftCloseNumbers(openingFloat);
+      if (currentShiftSystemCash !== shownExpected) {
+        // Entró algo mientras se contaba: lo contado queda fijo, se muestra el resultado nuevo y se confirma otra vez.
+        document.getElementById('shiftSummaryBox').innerHTML = shiftFullSummaryHtml;
+        calcShiftDiff();
+        recordAuditEvent('CIERRE_RECALCULADO', 'Entraron movimientos de otro equipo mientras se hacía el cierre', currentShiftSystemCash - shownExpected, { antes: shownExpected, ahora: currentShiftSystemCash });
+        showToast('Mientras contabas entraron movimientos de otro equipo. Mirá el resultado actualizado y tocá Confirmar de nuevo.', true);
+        return;
+      }
+      if (!cloudOk) recordAuditEvent('CIERRE_SIN_NUBE', 'Cierre de turno hecho sin poder bajar lo último de la nube', currentShiftSystemCash);
+      const note = (document.getElementById('shiftNoteInput')?.value || '').trim();
       const nextFloatRaw = String(document.getElementById('shiftNextFloatInput')?.value ?? '').trim();
       const nextFloat = nextFloatRaw === '' ? openingFloat : Math.max(0, Number(nextFloatRaw) || 0);
       const counted = Number(document.getElementById('shiftCountedCash')?.value || 0);
@@ -415,7 +463,7 @@
         renderSales(activeSalesFilter || 'shift');
       }
       closeModal('shiftCloseModal');
-      showToast(`✓ Cierre de turno por ${closedBy} registrado · Turno actual en $ 0`);
+      showToast(`✓ Cierre de turno por ${closedBy} registrado · Turno actual en $ 0` + (cloudOk ? '' : ' · Ojo: se cerró sin internet, puede faltar algo de otro equipo'), !cloudOk);
       pushToCloud();
       focusScanner();
     }
