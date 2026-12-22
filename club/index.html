@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Anotate en Club Paso — Minimercado</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --card: #111114;
+      --border: #27272a;
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    }
+    .logo-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 18px; }
+    .logo-wrap p { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input[type="text"], select {
+      width: 100%;
+      background: #050505;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--amber); }
+    .bday-row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 0.82rem; color: #d4d4d8; line-height: 1.4; font-weight: 400; }
+    .check input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--amber); }
+    .privacy { font-size: 0.74rem; color: var(--muted); line-height: 1.45; margin: 4px 0 14px; }
+    /* Campo trampa para robots: las personas no lo ven */
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    button.btn-submit {
+      width: 100%;
+      background: var(--amber);
+      color: #140d02;
+      border: none;
+      padding: 14px;
+      border-radius: 11px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .msg { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 0.88rem; display: none; line-height: 1.45; }
+    .msg.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
+    .msg.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+    .raffle-note { margin-top: 10px; font-size: 0.8rem; color: #fbbf24; text-align: center; line-height: 1.4; }
+    /* Ticket dorado al anotarse */
+    #ticketBox { display: none; text-align: center; position: relative; }
+    #ticketBox h3 { font-size: 1.5rem; margin: 6px 0 2px; }
+    #ticketBox .sub { color: #d4d4d8; font-size: 0.95rem; margin-bottom: 16px; }
+    .golden-ticket {
+      position: relative; margin: 0 auto 16px; max-width: 340px; padding: 20px 22px; border-radius: 14px;
+      background: linear-gradient(135deg, #b8860b 0%, #f7d774 22%, #fff3b0 38%, #e6b422 55%, #f9e08b 72%, #a87908 100%);
+      color: #3b2a00; box-shadow: 0 10px 30px rgba(230,180,34,0.35), inset 0 0 0 2px rgba(255,255,255,0.35);
+      overflow: hidden; animation: ticketIn 0.7s cubic-bezier(.2,1.4,.4,1) both;
+    }
+    .golden-ticket::before, .golden-ticket::after {   /* muescas de entrada troquelada */
+      content: ''; position: absolute; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%; background: var(--card);
+    }
+    .golden-ticket::before { left: -13px; } .golden-ticket::after { right: -13px; }
+    .golden-ticket .inner { border: 2px dashed rgba(59,42,0,0.45); border-radius: 9px; padding: 14px 10px; position: relative; z-index: 1; }
+    .golden-ticket .big { font-weight: 900; font-size: 1.12rem; letter-spacing: 0.04em; }
+    .golden-ticket .month { font-weight: 800; font-size: 1.05rem; margin-top: 2px; }
+    .golden-ticket .chips { margin-top: 10px; font-size: 0.86rem; font-weight: 700; }
+    .golden-ticket .shine { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.65) 45%, transparent 60%); transform: translateX(-120%); animation: shine 2.6s ease-in-out 0.6s infinite; z-index: 2; pointer-events: none; }
+    @keyframes shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+    @keyframes ticketIn { from { transform: scale(0.6) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+    #ticketBox .info { font-size: 0.9rem; color: #e4e4e7; line-height: 1.5; }
+    #ticketBox .legal { font-size: 0.76rem; color: #a1a1aa; margin-top: 10px; }
+    #ticketBox .wa { font-size: 0.84rem; color: #6ee7b7; margin-top: 10px; }
+    .again { margin-top: 16px; background: transparent; color: #fbbf24; border: 1px solid rgba(251,191,36,0.5); }
+    .confetti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+    /* Pestañas: anotarme / ver mis chances */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #050505; border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+    .tabs button { background: transparent; color: var(--muted); border: none; padding: 10px 6px; border-radius: 9px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+    .tabs button.on { background: var(--amber); color: #140d02; }
+    #lookupBox { display: none; }
+    .res { display: none; text-align: center; }
+    .res h3 { font-size: 1.35rem; margin-bottom: 10px; }
+    .res .chances { background: linear-gradient(135deg, #b8860b 0%, #f7d774 30%, #fff3b0 50%, #e6b422 75%, #a87908 100%); color: #3b2a00; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .res .chances .n { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+    .res .chances .t { font-weight: 800; margin-top: 4px; }
+    .res .chances .d { font-size: 0.86rem; font-weight: 700; margin-top: 6px; }
+    .res .row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.92rem; text-align: left; }
+    .res .row b { color: #fbbf24; }
+    .res .sec { text-align: left; margin-top: 14px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+    .res .legal { font-size: 0.74rem; color: var(--muted); margin-top: 14px; line-height: 1.45; }
+    @media (prefers-reduced-motion: reduce) { .golden-ticket, .golden-ticket .shine, .confetti { animation: none !important; } .confetti { display: none; } }
+    /* v29: premios del mes con foto (visibles sin poner el DNI) */
+    .prizes { margin: 0 0 16px; }
+    .prizes h3 { font-size: 0.95rem; margin-bottom: 8px; text-align: center; }
+    .prizes .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .prize { background: #0b0b0b; border: 1px solid #27272a; border-radius: 14px; overflow: hidden; text-align: center; }
+    .prize img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: #111; }
+    .prize .pl { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+    .prize .pn { font-weight: 800; font-size: 0.9rem; padding: 2px 8px 10px; }
+    .prizes .note { font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo-wrap">
+      <svg width="82" height="82" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="46" fill="#050505" stroke="#FFFFFF" stroke-width="4.5"/>
+        <text x="50" y="51" text-anchor="middle" fill="#FFFFFF" font-family="Arial Black, sans-serif" font-weight="900" font-size="25">PASO</text>
+        <text x="50" y="66" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="700" font-size="8.6" letter-spacing="0.8">MINIMARKET</text>
+      </svg>
+      <h2 style="margin-top:10px; font-size:1.35rem;">Club Paso · Sumá Puntos</h2>
+      <p>Anotate con tu DNI y empezá a sumar puntos en cada compra.</p>
+    </div>
+
+    <div class="prizes" id="prizesBox" style="display:none;"></div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabJoin" class="on" onclick="showTab('join')">✍️ Anotarme</button>
+      <button type="button" id="tabLookup" onclick="showTab('lookup')">🎟️ Ver mis chances</button>
+    </div>
+
+    <div id="lookupBox">
+      <form id="lookupForm" onsubmit="lookupChances(event)" autocomplete="on">
+        <div class="field">
+          <label for="lkDni">Tu DNI</label>
+          <input type="text" inputmode="numeric" id="lkDni" maxlength="12" placeholder="Ej: 34567890" required />
+        </div>
+        <div class="field">
+          <label for="lkLast4">Últimos 4 números de tu celular</label>
+          <input type="text" inputmode="numeric" id="lkLast4" maxlength="4" placeholder="Ej: 5555" autocomplete="off" required />
+        </div>
+        <button type="submit" id="lookupBtn" class="btn-submit">Ver mis chances</button>
+        <p class="raffle-note">Pedimos el celular para que nadie más vea tus datos.</p>
+      </form>
+      <div class="res" id="lookupRes" aria-live="polite"></div>
+    </div>
+
+    <form id="clubForm" onsubmit="submitRegistration(event)" autocomplete="on">
+      <div class="field">
+        <label for="dniInput">DNI (sin puntos ni espacios) *</label>
+        <input type="text" inputmode="numeric" id="dniInput" maxlength="9" placeholder="Ej: 34567890" required />
+      </div>
+      <div class="field">
+        <label for="nameInput">Nombre *</label>
+        <input type="text" id="nameInput" maxlength="40" autocomplete="given-name" placeholder="Ej: Lucía" required />
+      </div>
+      <div class="field">
+        <label for="lastNameInput">Apellido *</label>
+        <input type="text" id="lastNameInput" maxlength="40" autocomplete="family-name" placeholder="Ej: Fernández" required />
+      </div>
+      <div class="field">
+        <label for="phoneInput">WhatsApp / Celular *</label>
+        <input type="text" inputmode="tel" id="phoneInput" maxlength="20" autocomplete="tel" placeholder="Ej: 3482 555555" required />
+      </div>
+      <div class="field">
+        <label>Cumpleaños (día y mes — opcional)</label>
+        <div class="bday-row">
+          <select id="bdayDayInput"><option value="">Día</option></select>
+          <select id="bdayMonthInput">
+            <option value="">Mes</option>
+            <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+            <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+            <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+            <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="hp" aria-hidden="true">
+        <label for="webInput">No completar</label>
+        <input type="text" id="webInput" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <label class="check"><input type="checkbox" id="consentChk" /> <span>Acepto que Paso Minimarket guarde mis datos y lo que compro para el Club Paso (puntos, premios, sorteos y beneficios). *</span></label>
+      <label class="check"><input type="checkbox" id="promoChk" /> <span>Quiero recibir promociones y novedades por WhatsApp (opcional).</span></label>
+      <p class="privacy">Tus datos se usan solo para el Club Paso y no se comparten con terceros. Podés pedir que los modifiquemos o los borremos cuando quieras, en el local. Si cambiaste de celular, volvé a anotarte con tu DNI y tu nombre como la primera vez y se actualiza solo.</p>
+
+      <button type="submit" id="submitBtn" class="btn-submit">✓ Anotarme en Club Paso</button>
+      <p class="raffle-note">🎟️ Al anotarte sumás 1 chance para el sorteo del mes. Sin obligación de compra.</p>
+    </form>
+
+    <div id="ticketBox" aria-live="polite">
+      <div style="font-size:2.4rem;">🎉</div>
+      <h3 id="ticketHello">¡Listo!</h3>
+      <div class="sub">Ya sos parte del <strong>Club Paso</strong>.</div>
+      <div class="golden-ticket">
+        <div class="shine"></div>
+        <div class="inner">
+          <div style="font-size:1.6rem;">🎟️</div>
+          <div class="big">YA ESTÁS PARTICIPANDO GRATIS</div>
+          <div class="month" id="ticketMonth">del sorteo del mes</div>
+          <div class="chips">1 chance · 1.º, 2.º y 3.º premio</div>
+        </div>
+      </div>
+      <div class="info">Cada compra con tu DNI te suma <strong>puntos y más chances</strong>.<br>Decí tu DNI en la caja al pagar.</div>
+      <div class="wa" id="ticketWa" style="display:none;">💬 Te vamos a escribir por WhatsApp para darte la bienvenida.</div>
+      <div class="legal">Sin obligación de compra. Bases en el local.</div>
+      <button type="button" class="btn-submit again" onclick="showFormAgain()">Anotar a otra persona</button>
+    </div>
+
+    <div class="msg" id="statusMsg"></div>
+  </div>
+
+  <script>
+    // Esta página ENVÍA el registro a un buzón y nunca lee la base. La consulta de chances pasa por
+    // la función "club" de Firebase, que pide DNI + últimos 4 números del celular y solo devuelve
+    // datos de ese socio (nombre de pila, puntos, chances, puesto).
+    const CLUB_FN = 'https://us-central1-pasominimarket.cloudfunctions.net/club';
+    const DB_URL = 'https://pasominimarket-default-rtdb.firebaseio.com';
+    const MAILBOX = '/club_signups';
+    const COOLDOWN_MS = 30000;
+
+    (function populateDays() {
+      const daySel = document.getElementById('bdayDayInput');
+      for (let d = 1; d <= 31; d++) {
+        const opt = document.createElement('option');
+        opt.value = String(d).padStart(2, '0');
+        opt.textContent = String(d);
+        daySel.appendChild(opt);
+      }
+    })();
+
+    function showMsg(text, type) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = text;
+      el.className = 'msg ' + type;
+    }
+
+    function randomKey() {
+      let rnd = '';
+      if (window.crypto && crypto.getRandomValues) {
+        const a = new Uint32Array(2); crypto.getRandomValues(a);
+        rnd = a[0].toString(36) + a[1].toString(36);
+      } else {
+        rnd = Math.random().toString(36).slice(2, 12);
+      }
+      return Date.now() + '_' + rnd;
+    }
+
+    function showTicket(name, promo) {
+      const first = String(name || '').trim().split(/\s+/)[0] || '';
+      document.getElementById('ticketHello').textContent = first ? '¡Listo, ' + first + '!' : '¡Listo!';
+      document.getElementById('ticketMonth').textContent = 'del sorteo de ' + new Date().toLocaleDateString('es-AR', { month: 'long' });
+      document.getElementById('ticketWa').style.display = promo ? 'block' : 'none';
+      document.getElementById('clubForm').style.display = 'none';
+      document.querySelector('.logo-wrap p').style.display = 'none';
+      document.getElementById('statusMsg').className = 'msg';
+      document.getElementById('ticketBox').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const colors = ['#fbbf24', '#f7d774', '#34d399', '#60a5fa', '#f472b6', '#ffffff'];
+        for (let i = 0; i < 70; i++) {
+          const c = document.createElement('div');
+          c.className = 'confetti';
+          c.style.left = Math.random() * 100 + 'vw';
+          c.style.background = colors[i % colors.length];
+          c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+          c.style.animationDelay = (Math.random() * 0.5) + 's';
+          c.style.borderRadius = i % 3 === 0 ? '50%' : '2px';
+          document.body.appendChild(c);
+          setTimeout(() => c.remove(), 4200);
+        }
+      }
+    }
+    function showFormAgain() {
+      document.getElementById('ticketBox').style.display = 'none';
+      document.getElementById('clubForm').style.display = 'block';
+      document.querySelector('.logo-wrap p').style.display = '';
+    }
+
+    function showTab(which) {
+      const join = which !== 'lookup';
+      document.getElementById('tabJoin').classList.toggle('on', join);
+      document.getElementById('tabLookup').classList.toggle('on', !join);
+      document.getElementById('lookupBox').style.display = join ? 'none' : 'block';
+      document.getElementById('clubForm').style.display = join ? 'block' : 'none';
+      document.getElementById('ticketBox').style.display = 'none';
+      document.querySelector('.logo-wrap p').textContent = join ? 'Anotate con tu DNI y empezá a sumar puntos en cada compra.' : '¿Ya sos socio? Mirá tus chances, tus puntos y los premios del mes.';
+      document.querySelector('.logo-wrap p').style.display = '';
+      document.getElementById('statusMsg').className = 'msg';
+    }
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function money(n) { return '$' + Number(n || 0).toLocaleString('es-AR'); }
+    function lookupAgain() {
+      document.getElementById('lookupRes').style.display = 'none';
+      document.getElementById('lookupForm').style.display = 'block';
+      document.getElementById('lkLast4').value = '';
+    }
+    async function lookupChances(ev) {
+      ev.preventDefault();
+      document.getElementById('statusMsg').className = 'msg';
+      const dni = String(document.getElementById('lkDni').value || '').replace(/\D/g, '');
+      const last4 = String(document.getElementById('lkLast4').value || '').replace(/\D/g, '');
+      if (dni.length < 6 || dni.length > 9) { showMsg('Ingresá tu DNI (de 6 a 9 números).', 'err'); return; }
+      if (last4.length !== 4) { showMsg('Ingresá los últimos 4 números de tu celular.', 'err'); return; }
+      const btn = document.getElementById('lookupBtn');
+      btn.disabled = true; btn.textContent = 'Buscando...';
+      try {
+        const res = await fetch(CLUB_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dni, last4 }) });
+        let d = null; try { d = await res.json(); } catch (e) {}
+        if (!d || !d.ok) { showMsg((d && d.error) || 'No se pudo consultar ahora. Probá en un rato.', 'err'); return; }
+        const medal = ['🥇', '🥈', '🥉'];
+        const p = d.prizes || {};
+        const hasPrizes = p.p1 || p.p2 || p.p3 || p.fid;
+        // Diciembre 2026 y enero 2027 son un solo sorteo, el 1 de febrero (las chances de diciembre siguen sumando).
+        const ar = new Date(Date.now() - 3 * 3600000);
+        const ymAr = ar.getUTCFullYear() + '-' + String(ar.getUTCMonth() + 1).padStart(2, '0');
+        let periodo = 'este mes', rankTit = 'Ranking del mes';
+        if (ymAr === '2026-12' || ymAr === '2027-01') {
+          d.monthLabel = 'diciembre y enero';
+          d.drawLabel = '1 de febrero';
+          if (ymAr === '2026-12') d.daysLeft = Number(d.daysLeft || 0) + 31;
+          periodo = 'en diciembre y enero'; rankTit = 'Ranking de diciembre y enero';
+        }
+        const placeTxt = d.place ? (d.place + '.º de ' + (d.members || d.place)) : 'todavía sin puntos ' + periodo;
+        let html = `<h3>¡Hola${d.name ? ', ' + esc(d.name) : ''}! 👋</h3>
+          <div class="chances"><div class="n">${Number(d.chances || 0)}</div>
+            <div class="t">${Number(d.chances) === 1 ? 'chance' : 'chances'} para el sorteo de ${esc(d.monthLabel)}</div>
+            <div class="d">⏳ ${d.daysLeft === 1 ? 'Falta 1 día' : 'Faltan ' + Number(d.daysLeft) + ' días'} · se sortea el ${esc(d.drawLabel)}</div></div>
+          <div class="row"><span>⭐ Tus puntos</span><b>${Number(d.points || 0).toLocaleString('es-AR')}</b></div>
+          <div class="row"><span>🏆 Puntos sumados ${esc(periodo)}</span><b>${Number(d.monthPoints || 0).toLocaleString('es-AR')}</b></div>
+          <div class="row"><span>📊 Tu puesto en el ranking</span><b>${esc(placeTxt)}</b></div>`;
+        if (hasPrizes) {
+          html += `<div class="sec">Premios de ${esc(d.monthLabel)}</div>` +
+            [p.p1, p.p2, p.p3].map((x, i) => x ? `<div class="row"><span>${medal[i]} Sorteo ${i + 1}.º</span><b>${esc(x)}</b></div>` : '').join('') +
+            (p.fid ? `<div class="row"><span>🏆 1.º del ranking</span><b>${esc(p.fid)}</b></div>` : '');
+        }
+        if (d.top && d.top.length) {
+          html += `<div class="sec">${esc(rankTit)}</div>` + d.top.map((t, i) => `<div class="row"><span>${medal[i] || ''} ${esc(t.n)}</span><b>${Number(t.p || 0).toLocaleString('es-AR')} pts</b></div>`).join('');
+        }
+        html += `<p class="legal">Todos los socios tienen 1 chance gratis por mes y suman chances con sus compras. Decí tu DNI en la caja al pagar.<br>Sin obligación de compra. Consulte en los locales de venta.</p>
+          <button type="button" class="btn-submit again" onclick="lookupAgain()">Consultar otro DNI</button>`;
+        const box = document.getElementById('lookupRes');
+        box.innerHTML = html;
+        box.style.display = 'block';
+        document.getElementById('lookupForm').style.display = 'none';
+      } catch (err) {
+        showMsg('No se pudo consultar ahora. Revisá tu conexión y probá de nuevo.', 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Ver mis chances';
+      }
+    }
+    if (/[?&#](consulta|chances)/i.test(location.search + location.hash)) showTab('lookup');
+
+    // v29: premios del mes con foto. Solo se leen los premios (la nube no deja ver nada de los socios).
+    async function loadPrizes() {
+      try {
+        const res = await fetch(DB_URL + '/club_premios.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!d || typeof d !== 'object') return;
+        const ar = new Date(Date.now() - 3 * 3600000);
+        let ym = ar.getUTCFullYear() + '-' + String(ar.getUTCMonth() + 1).padStart(2, '0');
+        if (ym === '2026-12') ym = '2027-01';   // diciembre y enero son un solo sorteo
+        if (d.ym !== ym) return;
+        const slots = [['p1', '🥇 1.º del sorteo'], ['p2', '🥈 2.º del sorteo'], ['p3', '🥉 3.º del sorteo'], ['fid', '🏆 1.º del ranking']];
+        const okImg = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v);
+        const items = slots.filter(([k]) => d[k] && (d[k].t || okImg(d[k].img)));
+        if (!items.length) return;
+        const label = (ym === '2027-01') ? 'diciembre y enero' : String(d.label || '').replace(/\s+\d{4}$/, '');
+        const box = document.getElementById('prizesBox');
+        box.innerHTML = '<h3>🎁 Premios de ' + esc(label) + '</h3><div class="grid">' + items.map(([k, l]) => {
+          const p = d[k];
+          return '<div class="prize">' + (okImg(p.img) ? '<img src="' + p.img + '" alt="' + esc(p.t || l) + '"/>' : '') +
+            '<div class="pl">' + l + '</div><div class="pn">' + esc(p.t || '') + '</div></div>';
+        }).join('') + '</div><div class="note">Sin obligación de compra. Bases en el local.</div>';
+        box.style.display = 'block';
+      } catch (e) {}
+    }
+    loadPrizes();
+
+    async function submitRegistration(ev) {
+      ev.preventDefault();
+      showMsg('', '');
+      document.getElementById('statusMsg').className = 'msg';
+
+      // Los robots suelen completar el campo trampa: se ignora sin avisar.
+      if (document.getElementById('webInput').value) {
+        showMsg('¡Listo! Quedaste anotado en Club Paso.', 'ok');
+        return;
+      }
+
+      const dni = String(document.getElementById('dniInput').value || '').replace(/\D/g, '');
+      const clean = (v) => String(v || '').replace(/[<>"`]/g, '').replace(/\s+/g, ' ').trim();
+      const fn = clean(document.getElementById('nameInput').value).slice(0, 40);
+      const ln = clean(document.getElementById('lastNameInput').value).slice(0, 40);
+      const name = (fn + ' ' + ln).trim();
+      const phone = String(document.getElementById('phoneInput').value || '').replace(/\D/g, '');
+      const bd = document.getElementById('bdayDayInput').value || '';
+      const bm = document.getElementById('bdayMonthInput').value || '';
+      const consent = document.getElementById('consentChk').checked;
+      const promo = document.getElementById('promoChk').checked;
+
+      if (dni.length < 6 || dni.length > 9) { showMsg('Ingresá un DNI válido (de 6 a 9 números).', 'err'); return; }
+      if (fn.length < 2) { showMsg('Escribí tu nombre.', 'err'); return; }
+      if (ln.length < 2) { showMsg('Escribí tu apellido.', 'err'); return; }
+      if (phone.length < 8 || phone.length > 15) { showMsg('Ingresá un celular / WhatsApp válido, con característica (mínimo 8 números).', 'err'); return; }
+      if ((bd && !bm) || (!bd && bm)) { showMsg('Para el cumpleaños elegí el día y el mes, o dejalo en blanco.', 'err'); return; }
+      if (!consent) { showMsg('Para anotarte tenés que aceptar el uso de tus datos para el Club Paso.', 'err'); return; }
+
+      const last = Number(localStorage.getItem('club_last_submit') || 0);
+      if (Date.now() - last < COOLDOWN_MS) { showMsg('Esperá unos segundos antes de anotar a otra persona.', 'err'); return; }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      try {
+        // Las reglas de Firebase solo aceptan estos campos: nombre y apellido viajan juntos en "name"
+        // (la caja los separa sola).
+        const record = { dni, name, phone, bd, bm, consent: true, promo, createdAt: Date.now() };
+        // v30: un registro pendiente por DNI (la clave es el DNI). Si ya hay uno esperando, no se puede pisar.
+        const res = await fetch(DB_URL + MAILBOX + '/' + dni + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        });
+        if (res.status === 401 || res.status === 403) {
+          showMsg('Ya recibimos un registro con ese DNI y se está cargando. En unos minutos ya podés consultar tus puntos. Si necesitás cambiar algo, consultá en la caja.', 'ok');
+          return;
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        try { localStorage.setItem('club_last_submit', String(Date.now())); } catch (e) {}
+        document.getElementById('clubForm').reset();
+        showTicket(name, promo);
+      } catch (err) {
+        showMsg('No se pudo enviar ahora. Probá de nuevo en un momento o anotate en caja.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ Anotarme en Club Paso';
+      }
+    }
+  </script>
+</body>
+</html>
