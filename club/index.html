@@ -351,8 +351,9 @@
             [p.p1, p.p2, p.p3].map((x, i) => x ? `<div class="row"><span>${medal[i]} Sorteo ${i + 1}.º</span><b>${esc(x)}</b></div>` : '').join('') +
             (p.fid ? `<div class="row"><span>🏆 1.º del ranking</span><b>${esc(p.fid)}</b></div>` : '');
         }
+        // Solo el puesto: con los puntos se podía calcular cuánto gastó cada socio (1 punto cada $100).
         if (d.top && d.top.length) {
-          html += `<div class="sec">${esc(rankTit)}</div>` + d.top.map((t, i) => `<div class="row"><span>${medal[i] || ''} ${esc(t.n)}</span><b>${Number(t.p || 0).toLocaleString('es-AR')} pts</b></div>`).join('');
+          html += `<div class="sec">${esc(rankTit)}</div>` + d.top.map((t, i) => `<div class="row"><span>${medal[i] || ''} ${esc(t.n)}</span><b>${i + 1}.º</b></div>`).join('');
         }
         html += `<p class="legal">Todos los socios tienen 1 chance gratis por mes y suman chances con sus compras. Decí tu DNI en la caja al pagar.<br>Sin obligación de compra. Consulte en los locales de venta.</p>
           <button type="button" class="btn-submit again" onclick="lookupAgain()">Consultar otro DNI</button>`;
