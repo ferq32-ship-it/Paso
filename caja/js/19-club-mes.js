@@ -233,7 +233,7 @@
         v: 1, ym, club,
         label: clubMonthWord(club), draw: clubDrawLabel(club),
         prizes: prizePlan(club),
-        top: ranked.slice(0, 5).map(r => ({ n: shortPublicName(r.name), p: r.monthPoints })),
+        top: ranked.slice(0, 5).map(r => ({ n: shortPublicName(r.name), p: 0 })),   // v35: sin los puntos de otros socios (dejan calcular cuánto gastó cada uno); queda en 0 por si la función "club" espera el dato
         rank,
         members: ranked.length,
         chanceStep: Number(config.chanceStepPesos || 0),
